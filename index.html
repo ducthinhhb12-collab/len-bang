@@ -1,0 +1,618 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1e183f">
+  <meta name="description" content="LÊN BẢNG! — Bốn mini-game gọi học sinh lên bảng cực kịch tính: vòng quay vận mệnh, bom nổ chậm, ô cửa bí mật và song đấu 1v1. Nhập danh sách lớp, bấm chơi, cả lớp cười nghiêng ngả.">
+  <meta property="og:title" content="LÊN BẢNG! — Game show gọi tên học sinh">
+  <meta property="og:description" content="Hôm nay, ai sẽ lên bảng? Vòng quay vận mệnh, bom nổ chậm, ô cửa bí mật và song đấu 1v1 đang chờ bạn.">
+  <meta property="og:type" content="website">
+  <title>LÊN BẢNG! — Game show gọi tên học sinh</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="manifest" href="site.webmanifest">
+  <link rel="stylesheet" href="assets/css/fonts.css">
+  <link rel="stylesheet" href="assets/css/styles.css">
+  <script src="assets/js/app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Bỏ qua phần trang trí</a>
+
+  <div class="bg-decor" aria-hidden="true">
+    <span class="bg-blob bg-blob--one"></span>
+    <span class="bg-blob bg-blob--two"></span>
+    <span class="bg-blob bg-blob--three"></span>
+  </div>
+
+  <!-- Băng rôn chạy ngang -->
+  <div class="ticker" aria-hidden="true">
+    <div class="ticker__track">
+      <span class="ticker__group">
+        <span>Hôm nay ai sẽ lên bảng?</span><b>✦</b>
+        <span>Không ai được trốn thoát</span><b>✦</b>
+        <span>Gọi tên công bằng — cười thì tuỳ duyên</span><b>✦</b>
+        <span>Bảng đang mở, ghế đang nóng</span><b>✦</b>
+        <span>Mời bạn có tên ở phía dưới!</span><b>✦</b>
+      </span>
+      <span class="ticker__group">
+        <span>Hôm nay ai sẽ lên bảng?</span><b>✦</b>
+        <span>Không ai được trốn thoát</span><b>✦</b>
+        <span>Gọi tên công bằng — cười thì tuỳ duyên</span><b>✦</b>
+        <span>Bảng đang mở, ghế đang nóng</span><b>✦</b>
+        <span>Mời bạn có tên ở phía dưới!</span><b>✦</b>
+      </span>
+    </div>
+  </div>
+
+  <header class="topbar" id="topbar">
+    <a class="brand" href="#main" aria-label="LÊN BẢNG! — về đầu trang">
+      <span class="brand__mark" aria-hidden="true">!</span>
+      <span class="brand__text">
+        <strong>LÊN BẢNG!</strong>
+        <small>game show lớp học</small>
+      </span>
+    </a>
+    <nav class="topbar__actions" aria-label="Công cụ">
+      <button class="chip-btn" id="openRosterBtn" type="button" title="Nhập và chỉnh danh sách lớp">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        <span class="chip-btn__label">Danh sách lớp</span>
+        <span class="chip-btn__count" id="rosterCountTop">16</span>
+      </button>
+      <button class="chip-btn" id="openHistoryBtn" type="button" title="Xem sổ đầu bài">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20M4 19.5A2.5 2.5 0 0 0 6.5 22H20V2H6.5A2.5 2.5 0 0 0 4 4.5v15zM9 7h6M9 11h4"/></svg>
+        <span class="chip-btn__label">Sổ đầu bài</span>
+        <span class="chip-btn__count" id="historyCountTop">0</span>
+      </button>
+      <button class="icon-btn" id="soundBtn" type="button" aria-label="Tắt âm thanh" aria-pressed="true" title="Bật/tắt âm thanh">
+        <svg class="ico-sound-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>
+        <svg class="ico-sound-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5zM22 9l-6 6M16 9l6 6"/></svg>
+      </button>
+      <button class="icon-btn" id="fullscreenBtn" type="button" aria-label="Bật toàn màn hình" title="Toàn màn hình">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
+      </button>
+    </nav>
+  </header>
+
+  <main id="main">
+    <!-- HERO -->
+    <section class="hero" aria-labelledby="heroTitle">
+      <div class="hero__copy">
+        <p class="eyebrow"><span class="eyebrow__dot" aria-hidden="true"></span> Hệ thống gọi học sinh lên bảng · phiên bản “không thể trốn”</p>
+        <h1 id="heroTitle">Hôm nay, ai sẽ <span class="marker">LÊN BẢNG?</span></h1>
+        <p class="hero__lead">Bốn mini-game kịch tính, một danh sách lớp, và <strong>không ai được yên thân</strong>. Chọn trò, bấm nút, để vận may (và tiếng cười) quyết định ai sẽ đứng cạnh bảng hôm nay.</p>
+        <div class="hero__cta">
+          <button class="btn btn--primary btn--xl" id="heroRandomBtn" type="button">
+            <span class="btn__emoji" aria-hidden="true">🎲</span> Gọi ngẫu nhiên
+          </button>
+          <button class="btn btn--ghost btn--xl" id="heroRosterBtn" type="button">
+            <span class="btn__emoji" aria-hidden="true">📝</span> Nhập danh sách lớp
+          </button>
+        </div>
+        <p class="hero__footnote">* Vui là chính, công bằng là mười. Không ai bị “xử” thật đâu nha!</p>
+        <div class="stat-strip" aria-label="Thống kê lớp học">
+          <div class="stat">
+            <span class="stat__num" id="statRoster">16</span>
+            <span class="stat__label">chiến binh</span>
+          </div>
+          <div class="stat">
+            <span class="stat__num" id="statCalled">0</span>
+            <span class="stat__label">lượt lên bảng</span>
+          </div>
+          <div class="stat">
+            <span class="stat__num" id="statLeft">16</span>
+            <span class="stat__label" id="statLeftLabel">chưa được gọi</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="hero__art" aria-hidden="true">
+        <div class="hero-collage">
+          <div class="bubble bubble--student">
+            <span class="bubble__who">Học sinh</span>
+            <p>“Em ơi… em chưa chuẩn bị bài 🥲”</p>
+          </div>
+
+          <div class="collage-card">
+            <span class="tape tape--top"></span>
+            <div class="mini-wheel">
+              <div class="mini-wheel__rotor"></div>
+              <span class="mini-wheel__hub">AI?</span>
+              <span class="mini-wheel__pin"></span>
+            </div>
+            <p class="collage-card__caption">Vòng quay vận mệnh</p>
+          </div>
+
+          <div class="bubble bubble--teacher">
+            <span class="bubble__who">Cô giáo</span>
+            <p>“Không sao, lên bảng chuẩn bị luôn!”</p>
+          </div>
+
+          <span class="sticker sticker--round"><b>0%</b><small>trốn thoát</small></span>
+          <span class="sticker sticker--tilt">Không ai<br>được yên!</span>
+          <span class="doodle doodle--one">✦</span>
+          <span class="doodle doodle--two">✷</span>
+          <span class="doodle doodle--three">➜</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- GAMES -->
+    <section class="games" id="games" aria-labelledby="gamesTitle">
+      <div class="section-head">
+        <div>
+          <p class="section-kicker">Chọn trò chơi</p>
+          <h2 id="gamesTitle">Bốn cách để “mời” bạn lên bảng</h2>
+        </div>
+        <button class="fair-switch" id="fairToggleHero" type="button" role="switch" aria-checked="true" title="Bật/tắt chế độ công bằng">
+          <span class="fair-switch__text">
+            <strong>Công bằng</strong>
+            <small>Mỗi bạn tối đa 1 lần/vòng</small>
+          </span>
+          <span class="switch" aria-hidden="true"><span class="switch__knob"></span></span>
+        </button>
+      </div>
+
+      <div class="game-grid">
+        <!-- 01 Vòng quay -->
+        <article class="game-card game-card--wheel">
+          <button class="game-card__btn" type="button" data-game="wheel" aria-label="Chơi Vòng quay vận mệnh">
+            <span class="game-card__top">
+              <span class="game-card__num">01</span>
+              <span class="game-card__tag">Kinh điển</span>
+            </span>
+            <span class="game-card__art" aria-hidden="true">
+              <svg class="art-svg" viewBox="0 0 180 140">
+                <g class="art-wheel">
+                  <circle cx="90" cy="70" r="54" fill="#FFD23F" stroke="#1E183F" stroke-width="4"/>
+                  <!-- 8 lát bánh -->
+                  <g stroke="#1E183F" stroke-width="2.6" stroke-linejoin="round">
+                    <path d="M90 70 L90 16 A54 54 0 0 1 128.18 31.82 Z" fill="#FFD23F"/>
+                    <path d="M90 70 L128.18 31.82 A54 54 0 0 1 144 70 Z" fill="#FF7A7A"/>
+                    <path d="M90 70 L144 70 A54 54 0 0 1 128.18 108.18 Z" fill="#58D6C9"/>
+                    <path d="M90 70 L128.18 108.18 A54 54 0 0 1 90 124 Z" fill="#FFA94D"/>
+                    <path d="M90 70 L90 124 A54 54 0 0 1 51.82 108.18 Z" fill="#A995FF"/>
+                    <path d="M90 70 L51.82 108.18 A54 54 0 0 1 36 70 Z" fill="#9BE290"/>
+                    <path d="M90 70 L36 70 A54 54 0 0 1 51.82 31.82 Z" fill="#FF9EC4"/>
+                    <path d="M90 70 L51.82 31.82 A54 54 0 0 1 90 16 Z" fill="#7FD1FF"/>
+                  </g>
+                </g>
+                <circle cx="90" cy="70" r="16" fill="#FFFDF8" stroke="#1E183F" stroke-width="4"/>
+                <text x="90" y="77" text-anchor="middle" font-family="Bungee, sans-serif" font-size="17" fill="#1E183F">?</text>
+                <path d="M90 4 L101 23 L79 23 Z" fill="#1E183F"/>
+                <circle cx="90" cy="16" r="3" fill="#FFD23F"/>
+                <path d="M22 30 l6 6 M24 38 l-6 5 M160 34 l-5 7 M166 114 l-8 -2" stroke="#1E183F" stroke-width="3" stroke-linecap="round"/>
+              </svg>
+            </span>
+            <span class="game-card__title">Vòng quay vận mệnh</span>
+            <span class="game-card__desc">Một vòng quay, một cái tên, một suất lên bảng. Hồi hộp đến từng vòng răng cưa.</span>
+            <span class="game-card__meta"><span>⏱ 6–8 giây</span><span>🎯 1 bạn</span></span>
+            <span class="game-card__go">Quay ngay <span aria-hidden="true">→</span></span>
+          </button>
+        </article>
+
+        <!-- 02 Bom -->
+        <article class="game-card game-card--bomb">
+          <button class="game-card__btn" type="button" data-game="bomb" aria-label="Chơi Bom nổ chậm">
+            <span class="game-card__top">
+              <span class="game-card__num">02</span>
+              <span class="game-card__tag">Hồi hộp</span>
+            </span>
+            <span class="game-card__art" aria-hidden="true">
+              <svg class="art-svg" viewBox="0 0 180 140">
+                <ellipse cx="88" cy="124" rx="50" ry="7" fill="#1E183F" opacity=".14"/>
+                <path class="art-fuse" d="M104 37 C120 16 134 42 149 22" fill="none" stroke="#1E183F" stroke-width="5" stroke-linecap="round"/>
+                <g class="art-spark">
+                  <path d="M151 7 l2 9 l8 -4 l-5 8 l9 2 l-9 3 l5 8 l-8 -4 l-2 9 l-2 -9 l-8 4 l5 -8 l-9 -3 l9 -2 l-5 -8 l8 4 z" fill="#FF9F1C" stroke="#1E183F" stroke-width="2.4" stroke-linejoin="round"/>
+                  <circle cx="151" cy="22" r="5" fill="#FFD23F" stroke="#1E183F" stroke-width="2.4"/>
+                </g>
+                <rect x="68" y="33" width="44" height="24" rx="8" fill="#7FD1FF" stroke="#1E183F" stroke-width="4"/>
+                <path d="M76 42 h28 M76 49 h18" stroke="#1E183F" stroke-width="3" stroke-linecap="round"/>
+                <circle cx="90" cy="84" r="39" fill="#1E183F"/>
+                <path d="M67 69 a28 28 0 0 1 17 -14" fill="none" stroke="#FFFDF8" stroke-width="5" stroke-linecap="round" opacity=".32"/>
+                <ellipse cx="77" cy="80" rx="8" ry="9.5" fill="#FFFDF8"/>
+                <ellipse cx="103" cy="80" rx="8" ry="9.5" fill="#FFFDF8"/>
+                <circle class="art-eye" cx="79" cy="82" r="3.6" fill="#1E183F"/>
+                <circle class="art-eye" cx="101" cy="82" r="3.6" fill="#1E183F"/>
+                <path d="M81 99 Q90 94 99 99" fill="none" stroke="#FFFDF8" stroke-width="3.2" stroke-linecap="round"/>
+                <path d="M123 92 c0 -5 7 -5 7 0 c0 4 -7 9 -7 9 c0 0 -7 -5 -7 -9 c0 -5 7 -5 7 0 z" fill="#7FD1FF" stroke="#1E183F" stroke-width="2.4" transform="rotate(18 123 96)"/>
+                <path d="M25 64 l-7 -5 M29 48 l-4 -8 M143 58 l8 -5 M137 46 l5 -8" stroke="#1E183F" stroke-width="3" stroke-linecap="round"/>
+              </svg>
+            </span>
+            <span class="game-card__title">Bom nổ chậm</span>
+            <span class="game-card__desc">Tên cả lớp nhấp nháy, ngòi bom cháy dần. Ai “trúng” quả bom sẽ được mời lên bảng.</span>
+            <span class="game-card__meta"><span>⏱ 6–11 giây</span><span>💥 1 bạn</span></span>
+            <span class="game-card__go">Châm ngòi <span aria-hidden="true">→</span></span>
+          </button>
+        </article>
+
+        <!-- 03 Ô cửa -->
+        <article class="game-card game-card--doors">
+          <button class="game-card__btn" type="button" data-game="doors" aria-label="Chơi Ô cửa bí mật">
+            <span class="game-card__top">
+              <span class="game-card__num">03</span>
+              <span class="game-card__tag">Bất ngờ</span>
+            </span>
+            <span class="game-card__art" aria-hidden="true">
+              <svg class="art-svg" viewBox="0 0 180 140">
+                <ellipse cx="90" cy="125" rx="70" ry="7" fill="#1E183F" opacity=".12"/>
+                <g stroke="#1E183F" stroke-width="3.4" stroke-linejoin="round">
+                  <rect x="18" y="25" width="42" height="97" rx="9" fill="#FFD23F"/>
+                  <rect x="26" y="35" width="26" height="38" rx="5" fill="#FFFDF8" opacity=".55"/>
+                  <circle cx="52" cy="80" r="3.2" fill="#1E183F"/>
+                  <text x="39" y="112" text-anchor="middle" font-family="Bungee, sans-serif" font-size="12" fill="#1E183F" stroke="none">01</text>
+                  <rect x="120" y="29" width="42" height="93" rx="9" fill="#58D6C9"/>
+                  <rect x="128" y="39" width="26" height="34" rx="5" fill="#FFFDF8" opacity=".5"/>
+                  <circle cx="128" cy="83" r="3.2" fill="#1E183F"/>
+                  <text x="141" y="112" text-anchor="middle" font-family="Bungee, sans-serif" font-size="12" fill="#1E183F" stroke="none">03</text>
+                  <rect x="66" y="12" width="48" height="110" rx="10" fill="#FF7A7A"/>
+                  <rect x="74" y="22" width="32" height="42" rx="6" fill="#FFFDF8" opacity=".38"/>
+                  <circle cx="104" cy="82" r="3.5" fill="#1E183F"/>
+                  <text x="90" y="96" text-anchor="middle" font-family="Bungee, sans-serif" font-size="36" fill="#FFFDF8" stroke="#1E183F" stroke-width="1.4">?</text>
+                </g>
+                <path d="M9 18 l5 5 M171 20 l-5 6 M10 114 l7 -2 M171 108 l-6 3" stroke="#1E183F" stroke-width="3" stroke-linecap="round"/>
+              </svg>
+            </span>
+            <span class="game-card__title">Ô cửa bí mật</span>
+            <span class="game-card__desc">Mỗi cánh cửa giấu một cái tên và một “nhiệm vụ” hài hước. Mở cửa nào, nhận bạn đó!</span>
+            <span class="game-card__meta"><span>🚪 Tối đa 8 ô</span><span>🎭 Kèm thử thách</span></span>
+            <span class="game-card__go">Mở cửa <span aria-hidden="true">→</span></span>
+          </button>
+        </article>
+
+        <!-- 04 Song đấu -->
+        <article class="game-card game-card--duel">
+          <button class="game-card__btn" type="button" data-game="duel" aria-label="Chơi Song đấu 1v1">
+            <span class="game-card__top">
+              <span class="game-card__num">04</span>
+              <span class="game-card__tag">Căng thẳng</span>
+            </span>
+            <span class="game-card__art" aria-hidden="true">
+              <svg class="art-svg" viewBox="0 0 180 140">
+                <ellipse cx="90" cy="124" rx="66" ry="7" fill="#1E183F" opacity=".12"/>
+                <path d="M18 30 l12 14 l-7 2 l11 14" fill="none" stroke="#FF9F1C" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M160 56 l-10 12 l6 3 l-10 13" fill="none" stroke="#FF7A7A" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+                <circle cx="48" cy="76" r="33" fill="#FFD23F" stroke="#1E183F" stroke-width="4"/>
+                <circle cx="43" cy="70" r="4.5" fill="#1E183F"/>
+                <circle cx="59" cy="70" r="4.5" fill="#1E183F"/>
+                <path d="M41 88 Q50 95 59 86" fill="none" stroke="#1E183F" stroke-width="3.4" stroke-linecap="round"/>
+                <path d="M31 55 l10 -6 M65 55 l-10 -6" stroke="#1E183F" stroke-width="3.4" stroke-linecap="round"/>
+                <circle cx="132" cy="76" r="33" fill="#FF7A7A" stroke="#1E183F" stroke-width="4"/>
+                <circle cx="124" cy="70" r="4.5" fill="#1E183F"/>
+                <circle cx="140" cy="70" r="4.5" fill="#1E183F"/>
+                <path d="M123 89 Q131 84 140 89" fill="none" stroke="#1E183F" stroke-width="3.4" stroke-linecap="round"/>
+                <path d="M117 54 l9 5 M147 54 l-9 5" stroke="#1E183F" stroke-width="3.4" stroke-linecap="round"/>
+                <path d="M90 33 L99 55 L123 57 L105 73 L110 97 L90 85 L70 97 L75 73 L57 57 L81 55 Z" fill="#A995FF" stroke="#1E183F" stroke-width="3.4" stroke-linejoin="round"/>
+                <text x="90" y="77" text-anchor="middle" font-family="Bungee, sans-serif" font-size="18" fill="#FFFDF8" stroke="#1E183F" stroke-width=".9">VS</text>
+              </svg>
+            </span>
+            <span class="game-card__title">Song đấu 1v1</span>
+            <span class="game-card__desc">Hai đấu sĩ, một bục giảng. Bốc cặp ngẫu nhiên và xem ai phải “song kiếm hợp bích” hôm nay.</span>
+            <span class="game-card__meta"><span>⚔️ 2 bạn</span><span>🤝 Chung số phận</span></span>
+            <span class="game-card__go">Bốc cặp đấu <span aria-hidden="true">→</span></span>
+          </button>
+        </article>
+      </div>
+    </section>
+
+    <!-- HOW -->
+    <section class="how" aria-labelledby="howTitle">
+      <div class="how__intro">
+        <p class="section-kicker">Cho giáo viên bận rộn</p>
+        <h2 id="howTitle">Ba bước là có tiết mục hay</h2>
+        <p>Không cần cài đặt, không cần đăng nhập. Mở trình duyệt, chiếu lên bảng và… cầu mong tên mình không xuất hiện.</p>
+      </div>
+      <ol class="steps">
+        <li class="step">
+          <span class="step__num">1</span>
+          <div>
+            <strong>Dán danh sách lớp</strong>
+            <p>Mỗi dòng một tên. Dán từ Excel, Word hay Google Sheets đều được.</p>
+          </div>
+        </li>
+        <li class="step">
+          <span class="step__num">2</span>
+          <div>
+            <strong>Chọn mini-game</strong>
+            <p>Vòng quay, bom, ô cửa hay song đấu — tùy “mức độ kịch tính” bạn muốn.</p>
+          </div>
+        </li>
+        <li class="step">
+          <span class="step__num">3</span>
+          <div>
+            <strong>Bấm và tận hưởng</strong>
+            <p>Hệ thống gọi tên, cả lớp cười, còn bạn được ra ánh sáng rạng ngời.</p>
+          </div>
+        </li>
+      </ol>
+    </section>
+
+    <div class="privacy-note">
+      <span class="privacy-note__icon" aria-hidden="true">🔒</span>
+      <p><strong>Riêng tư tuyệt đối:</strong> web chạy hoàn toàn trong trình duyệt của bạn. Danh sách lớp và lịch sử chỉ được lưu trên chính máy này, không gửi đi đâu cả.</p>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="footer__brand">
+      <span class="brand__mark" aria-hidden="true">!</span>
+      <div>
+        <strong>LÊN BẢNG!</strong>
+        <p>Làm bằng cả tấm lòng (và một chút lo lắng thay các bạn học sinh).</p>
+      </div>
+    </div>
+    <p class="footer__meta">Chơi vui · Gọi công bằng · Cười lành mạnh <span aria-hidden="true">✦</span> <span id="footerYear">2026</span></p>
+  </footer>
+
+  <!-- ====== DRAWER: DANH SÁCH LỚP ====== -->
+  <div class="drawer-backdrop" id="drawerBackdrop" hidden></div>
+
+  <aside class="drawer" id="rosterDrawer" aria-labelledby="rosterTitle" aria-hidden="true">
+    <div class="drawer__head">
+      <div>
+        <p class="section-kicker">Danh sách lớp</p>
+        <h2 id="rosterTitle">Ai sẽ lên bảng?</h2>
+      </div>
+      <button class="icon-btn" type="button" data-close-drawer aria-label="Đóng danh sách lớp">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="drawer__body">
+      <p class="drawer__hint">Mỗi dòng một tên. Dán cả danh sách từ Excel/Word cũng được — mình sẽ tự dọn khoảng trắng và bỏ tên trùng.</p>
+      <label class="sr-only" for="rosterInput">Danh sách học sinh, mỗi dòng một tên</label>
+      <textarea id="rosterInput" class="roster-textarea" rows="11" spellcheck="false" autocomplete="off" placeholder="An&#10;Bình&#10;Châu&#10;Dũng&#10;…"></textarea>
+      <div class="roster-meta">
+        <span id="rosterLineCount">16 tên</span>
+        <span>Tối đa 60 tên</span>
+      </div>
+      <div class="drawer__actions">
+        <button class="btn btn--primary" id="saveRosterBtn" type="button">Lưu danh sách</button>
+        <button class="btn btn--ghost" id="resetRosterBtn" type="button">Dùng danh sách mẫu</button>
+      </div>
+
+      <div class="settings-box">
+        <h3>Cài đặt gọi tên</h3>
+        <label class="setting-row" for="fairToggleDrawer">
+          <span>
+            <strong>Chế độ công bằng</strong>
+            <small>Mỗi bạn tối đa 1 lần trong một vòng. Gọi hết cả lớp rồi mới được tái xuất.</small>
+          </span>
+          <input class="sr-check" type="checkbox" id="fairToggleDrawer">
+          <span class="switch" aria-hidden="true"><span class="switch__knob"></span></span>
+        </label>
+        <label class="setting-row" for="soundToggleDrawer">
+          <span>
+            <strong>Hiệu ứng âm thanh</strong>
+            <small>Tiếng tích tắc, tiếng nổ và nhạc chiến thắng.</small>
+          </span>
+          <input class="sr-check" type="checkbox" id="soundToggleDrawer">
+          <span class="switch" aria-hidden="true"><span class="switch__knob"></span></span>
+        </label>
+        <label class="setting-row" for="voiceToggleDrawer">
+          <span>
+            <strong>Đọc tên bằng giọng nói</strong>
+            <small>Đọc to “Mời bạn … lên bảng!” nếu trình duyệt có hỗ trợ tiếng Việt.</small>
+          </span>
+          <input class="sr-check" type="checkbox" id="voiceToggleDrawer">
+          <span class="switch" aria-hidden="true"><span class="switch__knob"></span></span>
+        </label>
+      </div>
+
+      <div class="round-box">
+        <div>
+          <strong>Vòng hiện tại</strong>
+          <p id="roundSummary">Đã gọi 0/16 bạn.</p>
+        </div>
+        <button class="btn btn--small btn--ghost" id="resetRoundBtn" type="button">Mở vòng mới</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ====== DRAWER: SỔ ĐẦU BÀI ====== -->
+  <aside class="drawer" id="historyDrawer" aria-labelledby="historyTitle" aria-hidden="true">
+    <div class="drawer__head">
+      <div>
+        <p class="section-kicker">Sổ đầu bài</p>
+        <h2 id="historyTitle">Ai đã “ra ánh sáng”?</h2>
+      </div>
+      <button class="icon-btn" type="button" data-close-drawer aria-label="Đóng sổ đầu bài">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="drawer__body">
+      <div class="history-summary" id="historySummary">Chưa có lượt gọi nào.</div>
+      <div class="history-list" id="historyList"></div>
+      <div class="drawer__actions drawer__actions--end">
+        <button class="btn btn--ghost btn--danger" id="clearHistoryBtn" type="button">Xóa sổ đầu bài</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ====== GAME VIEW ====== -->
+  <section class="game-view" id="gameView" role="dialog" aria-modal="true" aria-labelledby="gameTitle" aria-hidden="true" hidden>
+    <header class="game-topbar">
+      <button class="btn btn--dark btn--small" id="gameBackBtn" type="button">
+        <span aria-hidden="true">←</span> Về trang chính
+      </button>
+      <div class="game-topbar__title">
+        <span id="gameTopIcon" aria-hidden="true">🎡</span>
+        <h2 id="gameTitle">Vòng quay vận mệnh</h2>
+      </div>
+      <div class="game-topbar__right">
+        <span class="pill" id="gamePoolInfo">16 bạn đang chờ</span>
+        <span class="pill pill--ghost" id="gameFairInfo">Công bằng: bật</span>
+      </div>
+    </header>
+
+    <div class="game-stage">
+      <!-- PANEL WHEEL -->
+      <div class="game-panel" id="panel-wheel" data-panel="wheel">
+        <div class="game-intro">
+          <span class="game-label">Mini-game 01</span>
+          <h3>Vòng quay vận mệnh</h3>
+          <p>Bấm quay và cầu nguyện… à nhầm, cổ vũ bạn mình. Kim chỉ vào ai, người đó lên bảng!</p>
+        </div>
+        <div class="wheel-layout">
+          <div class="wheel-zone" id="wheelZone">
+            <div class="wheel-pointer" aria-hidden="true"><span>▼</span></div>
+            <div class="wheel-disc" aria-hidden="true"></div>
+            <div class="wheel-wrap" id="wheelWrap">
+              <svg id="wheelSvg" class="wheel-svg" viewBox="0 0 600 600" role="img" aria-label="Vòng quay danh sách lớp"></svg>
+            </div>
+            <div class="wheel-hub" aria-hidden="true"><span>QUAY</span><small>đi mà!</small></div>
+          </div>
+          <aside class="wheel-side">
+            <div class="pool-card">
+              <span class="pool-card__label" id="wheelPoolLabel">Còn trong vòng này</span>
+              <div class="avatar-row" id="wheelPoolPreview"></div>
+              <strong id="wheelPoolCount">16 bạn</strong>
+            </div>
+            <div class="tip-card">
+              <span class="tip-card__icon" aria-hidden="true">💡</span>
+              <p id="wheelTip">Mẹo nhỏ: nhắm mắt lại cũng không giúp bạn trốn khỏi vòng quay đâu.</p>
+            </div>
+            <button class="btn btn--primary btn--xl btn--block" id="wheelSpinBtn" type="button">
+              <span aria-hidden="true">🎡</span> <span id="wheelSpinLabel">Quay vòng quay!</span>
+            </button>
+            <p class="key-hint">hoặc nhấn <kbd>Space</kbd></p>
+          </aside>
+        </div>
+      </div>
+
+      <!-- PANEL BOMB -->
+      <div class="game-panel" id="panel-bomb" data-panel="bomb" hidden>
+        <div class="game-intro">
+          <span class="game-label">Mini-game 02</span>
+          <h3>Bom nổ chậm</h3>
+          <p>Ngòi bom đã cháy. Tên cả lớp nhấp nháy theo từng nhịp tích tắc. Ai sẽ “may mắn” nhận quả bom?</p>
+        </div>
+        <div class="bomb-layout">
+          <div class="bomb-zone" id="bombZone">
+            <div class="boom-burst" aria-hidden="true"><span>BÙM!</span></div>
+            <svg class="bomb-svg" id="bombSvg" viewBox="0 0 320 300" role="img" aria-label="Quả bom hoạt hình đang cháy ngòi">
+              <ellipse cx="150" cy="273" rx="86" ry="12" fill="#1E183F" opacity=".16"/>
+              <path class="bomb-fuse" d="M182 84 C207 46 235 94 264 46" fill="none" stroke="#1E183F" stroke-width="8" stroke-linecap="round"/>
+              <g class="bomb-spark">
+                <path d="M267 14 l5 20 l19 -10 l-11 19 l21 5 l-21 6 l11 19 l-19 -10 l-5 20 l-5 -20 l-19 10 l11 -19 l-21 -6 l21 -5 l-11 -19 l19 10 z" fill="#FF9F1C" stroke="#1E183F" stroke-width="5" stroke-linejoin="round"/>
+                <circle cx="267" cy="49" r="11" fill="#FFD23F" stroke="#1E183F" stroke-width="5"/>
+              </g>
+              <rect x="112" y="58" width="76" height="42" rx="14" fill="#7FD1FF" stroke="#1E183F" stroke-width="7"/>
+              <path d="M126 73 h48 M126 85 h31" stroke="#1E183F" stroke-width="5" stroke-linecap="round"/>
+              <circle cx="150" cy="158" r="80" fill="#1E183F"/>
+              <path d="M102 130 a55 55 0 0 1 32 -28" fill="none" stroke="#FFFDF8" stroke-width="10" stroke-linecap="round" opacity=".3"/>
+              <g class="bomb-face">
+                <ellipse cx="123" cy="150" rx="15" ry="18" fill="#FFFDF8"/>
+                <ellipse cx="177" cy="150" rx="15" ry="18" fill="#FFFDF8"/>
+                <circle class="bomb-eye" cx="127" cy="154" r="7" fill="#1E183F"/>
+                <circle class="bomb-eye" cx="173" cy="154" r="7" fill="#1E183F"/>
+                <path d="M132 188 Q150 177 168 188" fill="none" stroke="#FFFDF8" stroke-width="6" stroke-linecap="round"/>
+              </g>
+              <g class="bomb-sweat">
+                <path d="M221 170 c0 -9 12 -9 12 0 c0 7 -12 16 -12 16 c0 0 -12 -9 -12 -16 c0 -9 12 -9 12 0 z" fill="#7FD1FF" stroke="#1E183F" stroke-width="4.5" transform="rotate(20 221 178)"/>
+              </g>
+              <path d="M40 118 l-13 -10 M47 87 l-8 -15 M252 112 l14 -9 M243 92 l9 -14" stroke="#1E183F" stroke-width="5" stroke-linecap="round"/>
+            </svg>
+            <div class="bomb-timer" aria-live="off">
+              <strong id="bombTimer">--</strong>
+              <span>giây</span>
+            </div>
+            <div class="fuse-bar" aria-hidden="true"><span id="fuseBar"></span></div>
+          </div>
+          <div class="bomb-side">
+            <div class="bomb-board-head">
+              <span class="pool-card__label">Ai đang giữ bom?</span>
+              <span class="pill pill--light" id="bombPoolCount">16 gương mặt</span>
+            </div>
+            <div class="name-grid" id="bombNames" aria-live="off"></div>
+            <p class="tip-card tip-card--flat" id="bombCaption">Quả bom này không có nút tắt. Thật đấy. Bấm châm ngòi khi cả lớp đã sẵn sàng!</p>
+            <button class="btn btn--primary btn--xl btn--block" id="bombStartBtn" type="button">
+              <span aria-hidden="true">🔥</span> <span id="bombStartLabel">Châm ngòi!</span>
+            </button>
+            <p class="key-hint">hoặc nhấn <kbd>Space</kbd></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- PANEL DOORS -->
+      <div class="game-panel" id="panel-doors" data-panel="doors" hidden>
+        <div class="game-intro game-intro--row">
+          <div>
+            <span class="game-label">Mini-game 03</span>
+            <h3>Ô cửa bí mật</h3>
+            <p>Mỗi cánh cửa giấu một cái tên và một nhiệm vụ bí mật. Chọn đại một ô — duyên số sẽ lo phần còn lại.</p>
+          </div>
+          <button class="btn btn--ghost btn--small" id="doorsShuffleBtn" type="button"><span aria-hidden="true">🔄</span> Ván mới</button>
+        </div>
+        <div class="doors-board" id="doorsBoard" aria-live="polite"></div>
+        <p class="doors-note">Bí mật: nhiệm vụ chỉ hiện ra sau khi mở cửa. Cố lên, bạn được chọn ơi!</p>
+      </div>
+
+      <!-- PANEL DUEL -->
+      <div class="game-panel" id="panel-duel" data-panel="duel" hidden>
+        <div class="game-intro">
+          <span class="game-label">Mini-game 04</span>
+          <h3>Song đấu 1v1</h3>
+          <p>Hai đấu sĩ, một bục giảng, không có đường lui. Bốc cặp ngẫu nhiên xem ai sẽ “song kiếm hợp bích” hôm nay.</p>
+        </div>
+        <div class="duel-arena" id="duelArena">
+          <div class="duel-side duel-side--left" id="duelSideL">
+            <span class="duel-side__ribbon">Phe Đỏ</span>
+            <div class="duel-avatar" id="duelAvatarL" aria-hidden="true">?</div>
+            <p class="duel-kicker">Đấu sĩ phía đông</p>
+            <h4 class="duel-name" id="duelNameL">Chưa bốc</h4>
+            <p class="duel-quote" id="duelQuoteL">Đang chờ đối thủ…</p>
+          </div>
+          <div class="duel-mid" aria-hidden="true">
+            <div class="duel-vs" id="duelVs"><span>VS</span></div>
+          </div>
+          <div class="duel-side duel-side--right" id="duelSideR">
+            <span class="duel-side__ribbon">Phe Xanh</span>
+            <div class="duel-avatar" id="duelAvatarR" aria-hidden="true">?</div>
+            <p class="duel-kicker">Đấu sĩ phía tây</p>
+            <h4 class="duel-name" id="duelNameR">Chưa bốc</h4>
+            <p class="duel-quote" id="duelQuoteR">…và một người nữa.</p>
+          </div>
+          <div class="duel-verdict" id="duelVerdict">Bấm <strong>Bốc cặp đấu</strong> để xem ai phải lên bảng cùng ai nhé!</div>
+        </div>
+        <div class="duel-actions">
+          <button class="btn btn--primary btn--xl" id="duelDrawBtn" type="button">
+            <span aria-hidden="true">⚔️</span> <span id="duelDrawLabel">Bốc cặp đấu!</span>
+          </button>
+          <p class="key-hint">hoặc nhấn <kbd>Space</kbd> · Cặp đôi hoàn cảnh cùng lên bảng</p>
+        </div>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- ====== RESULT MODAL ====== -->
+  <div class="modal" id="resultModal" aria-hidden="true" hidden>
+    <div class="modal__backdrop" id="resultBackdrop"></div>
+    <div class="result-card" role="dialog" aria-modal="true" aria-labelledby="resultName">
+      <button class="icon-btn result-card__close" id="resultCloseBtn" type="button" aria-label="Đóng kết quả">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+      <div class="result-card__burst" id="resultIcon" aria-hidden="true">🎡</div>
+      <p class="result-card__kicker" id="resultKicker">Vòng quay đã chọn</p>
+      <h2 class="result-card__name" id="resultName">Tên bạn</h2>
+      <p class="result-card__line" id="resultLine">Số trời đã chọn bạn.</p>
+      <div class="mission-box" id="resultMission" hidden>
+        <span class="mission-box__label">🎭 Nhiệm vụ bí mật</span>
+        <p id="resultMissionText"></p>
+      </div>
+      <div class="result-card__actions">
+        <button class="btn btn--primary btn--xl" id="resultAgainBtn" type="button">Chơi tiếp</button>
+        <button class="btn btn--ghost" id="resultHomeBtn" type="button">Về trang chính</button>
+      </div>
+      <p class="result-card__hint">Nhấn <kbd>Space</kbd> để chơi tiếp · <kbd>Esc</kbd> để đóng</p>
+    </div>
+  </div>
+
+  <canvas id="fxCanvas" class="fx-canvas" aria-hidden="true"></canvas>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <noscript>
+    <div class="noscript">Web cần bật JavaScript để vòng quay có thể… quay. Hãy bật JavaScript rồi tải lại trang nhé!</div>
+  </noscript>
+</body>
+</html>

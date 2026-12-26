@@ -1,0 +1,21 @@
+{
+  "name": "LÊN BẢNG! — Game show lớp học",
+  "short_name": "LÊN BẢNG!",
+  "description": "Bốn mini-game gọi học sinh lên bảng cực kịch tính: vòng quay vận mệnh, bom nổ chậm, ô cửa bí mật và song đấu 1v1.",
+  "lang": "vi",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#FFF6E5",
+  "theme_color": "#1e183f",
+  "icons": [
+    {
+      "src": "favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
