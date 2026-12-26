@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#1e183f">
-  <meta name="description" content="LÊN BẢNG! — Bốn mini-game gọi học sinh lên bảng cực kịch tính: vòng quay vận mệnh, bom nổ chậm, ô cửa bí mật và song đấu 1v1. Nhập danh sách lớp, bấm chơi, cả lớp cười nghiêng ngả.">
+  <meta name="theme-color" content="#060a1c">
+  <meta name="description" content="LÊN BẢNG! — Phòng thí nghiệm vũ trụ gọi học sinh lên bảng cực kịch tính: vòng quay vận mệnh, bom nổ chậm, ô cửa bí mật và song đấu 1v1. Nhập danh sách lớp hoặc đọc từ ảnh sơ đồ chỗ ngồi, bấm chơi, cả lớp cười nghiêng ngả.">
   <meta property="og:title" content="LÊN BẢNG! — Game show gọi tên học sinh">
   <meta property="og:description" content="Hôm nay, ai sẽ lên bảng? Vòng quay vận mệnh, bom nổ chậm, ô cửa bí mật và song đấu 1v1 đang chờ bạn.">
   <meta property="og:type" content="website">
@@ -13,6 +13,9 @@
   <link rel="manifest" href="site.webmanifest">
   <link rel="stylesheet" href="assets/css/fonts.css">
   <link rel="stylesheet" href="assets/css/styles.css">
+  <link rel="stylesheet" href="assets/css/cosmic.css">
+  <script src="assets/js/three.min.js" defer></script>
+  <script src="assets/js/three-scenes.js" defer></script>
   <script src="assets/js/app.js" defer></script>
 </head>
 <body>
@@ -22,6 +25,17 @@
     <span class="bg-blob bg-blob--one"></span>
     <span class="bg-blob bg-blob--two"></span>
     <span class="bg-blob bg-blob--three"></span>
+    <span class="bg-stars bg-stars--one"></span>
+    <span class="bg-stars bg-stars--two"></span>
+    <span class="bg-stars bg-stars--three"></span>
+    <span class="bg-orbit bg-orbit--one"></span>
+    <span class="bg-orbit bg-orbit--two"></span>
+    <span class="bg-formula bg-formula--1">E = mc²</span>
+    <span class="bg-formula bg-formula--2">F = ma</span>
+    <span class="bg-formula bg-formula--3">λ = h / p</span>
+    <span class="bg-formula bg-formula--4">Δx·Δp ≥ ħ/2</span>
+    <span class="bg-formula bg-formula--5">a² + b² = c²</span>
+    <span class="bg-formula bg-formula--6">v = s / t</span>
   </div>
 
   <!-- Băng rôn chạy ngang -->
@@ -29,16 +43,16 @@
     <div class="ticker__track">
       <span class="ticker__group">
         <span>Hôm nay ai sẽ lên bảng?</span><b>✦</b>
-        <span>Không ai được trốn thoát</span><b>✦</b>
-        <span>Gọi tên công bằng — cười thì tuỳ duyên</span><b>✦</b>
-        <span>Bảng đang mở, ghế đang nóng</span><b>✦</b>
+        <span>Định luật vạn vật hấp dẫn: bảng đen hút tên bạn</span><b>✦</b>
+        <span>E = mc² — năng lượng của sự hoảng loạn</span><b>✦</b>
+        <span>Vận tốc trốn thoát: 0 m/s</span><b>✦</b>
         <span>Mời bạn có tên ở phía dưới!</span><b>✦</b>
       </span>
       <span class="ticker__group">
         <span>Hôm nay ai sẽ lên bảng?</span><b>✦</b>
-        <span>Không ai được trốn thoát</span><b>✦</b>
-        <span>Gọi tên công bằng — cười thì tuỳ duyên</span><b>✦</b>
-        <span>Bảng đang mở, ghế đang nóng</span><b>✦</b>
+        <span>Định luật vạn vật hấp dẫn: bảng đen hút tên bạn</span><b>✦</b>
+        <span>E = mc² — năng lượng của sự hoảng loạn</span><b>✦</b>
+        <span>Vận tốc trốn thoát: 0 m/s</span><b>✦</b>
         <span>Mời bạn có tên ở phía dưới!</span><b>✦</b>
       </span>
     </div>
@@ -77,9 +91,9 @@
     <!-- HERO -->
     <section class="hero" aria-labelledby="heroTitle">
       <div class="hero__copy">
-        <p class="eyebrow"><span class="eyebrow__dot" aria-hidden="true"></span> Hệ thống gọi học sinh lên bảng · phiên bản “không thể trốn”</p>
+        <p class="eyebrow"><span class="eyebrow__dot" aria-hidden="true"></span> Phòng thí nghiệm vũ trụ · bản 3D WebGL “không thể trốn”</p>
         <h1 id="heroTitle">Hôm nay, ai sẽ <span class="marker">LÊN BẢNG?</span></h1>
-        <p class="hero__lead">Bốn mini-game kịch tính, một danh sách lớp, và <strong>không ai được yên thân</strong>. Chọn trò, bấm nút, để vận may (và tiếng cười) quyết định ai sẽ đứng cạnh bảng hôm nay.</p>
+        <p class="hero__lead">Bốn thí nghiệm kịch tính, một danh sách lớp, và <strong>không ai thoát khỏi lực hấp dẫn của bục giảng</strong>. Chọn trò, bấm nút, để vận may (và tiếng cười) quyết định ai sẽ bước vào quỹ đạo… bảng đen hôm nay.</p>
         <div class="hero__cta">
           <button class="btn btn--primary btn--xl" id="heroRandomBtn" type="button">
             <span class="btn__emoji" aria-hidden="true">🎲</span> Gọi ngẫu nhiên
@@ -88,7 +102,7 @@
             <span class="btn__emoji" aria-hidden="true">📝</span> Nhập danh sách lớp
           </button>
         </div>
-        <p class="hero__footnote">* Vui là chính, công bằng là mười. Không ai bị “xử” thật đâu nha!</p>
+        <p class="hero__footnote">* Vui là chính, công bằng là định luật. Không ai bị “xử” thật đâu nha!</p>
         <div class="stat-strip" aria-label="Thống kê lớp học">
           <div class="stat">
             <span class="stat__num" id="statRoster">16</span>
@@ -107,6 +121,14 @@
 
       <div class="hero__art" aria-hidden="true">
         <div class="hero-collage">
+          <span class="orbit orbit--outer" aria-hidden="true"></span>
+          <span class="orbit orbit--inner" aria-hidden="true"></span>
+          <span class="orbit-dot orbit-dot--one" aria-hidden="true"></span>
+          <span class="orbit-dot orbit-dot--two" aria-hidden="true"></span>
+          <span class="orbit-dot orbit-dot--three" aria-hidden="true"></span>
+          <span class="formula-chip formula-chip--1" aria-hidden="true">E = mc²</span>
+          <span class="formula-chip formula-chip--2" aria-hidden="true">F = ma</span>
+          <span class="formula-chip formula-chip--3" aria-hidden="true">Δx·Δp ≥ ħ/2</span>
           <div class="bubble bubble--student">
             <span class="bubble__who">Học sinh</span>
             <p>“Em ơi… em chưa chuẩn bị bài 🥲”</p>
@@ -128,7 +150,7 @@
           </div>
 
           <span class="sticker sticker--round"><b>0%</b><small>trốn thoát</small></span>
-          <span class="sticker sticker--tilt">Không ai<br>được yên!</span>
+          <span class="sticker sticker--tilt">Không ai<br>thoát lực hút!</span>
           <span class="doodle doodle--one">✦</span>
           <span class="doodle doodle--two">✷</span>
           <span class="doodle doodle--three">➜</span>
@@ -140,8 +162,8 @@
     <section class="games" id="games" aria-labelledby="gamesTitle">
       <div class="section-head">
         <div>
-          <p class="section-kicker">Chọn trò chơi</p>
-          <h2 id="gamesTitle">Bốn cách để “mời” bạn lên bảng</h2>
+          <p class="section-kicker">Chọn thí nghiệm</p>
+          <h2 id="gamesTitle">Bốn thí nghiệm “triệu hồi” bạn lên bảng</h2>
         </div>
         <button class="fair-switch" id="fairToggleHero" type="button" role="switch" aria-checked="true" title="Bật/tắt chế độ công bằng">
           <span class="fair-switch__text">
@@ -158,7 +180,7 @@
           <button class="game-card__btn" type="button" data-game="wheel" aria-label="Chơi Vòng quay vận mệnh">
             <span class="game-card__top">
               <span class="game-card__num">01</span>
-              <span class="game-card__tag">Kinh điển</span>
+              <span class="game-card__tag">3D · Quỹ đạo</span>
             </span>
             <span class="game-card__art" aria-hidden="true">
               <svg class="art-svg" viewBox="0 0 180 140">
@@ -184,7 +206,7 @@
               </svg>
             </span>
             <span class="game-card__title">Vòng quay vận mệnh</span>
-            <span class="game-card__desc">Một vòng quay, một cái tên, một suất lên bảng. Hồi hộp đến từng vòng răng cưa.</span>
+            <span class="game-card__desc">Một vòng quay, một cái tên, một suất lên bảng. Hồi hộp đến từng vòng răng cưa như chờ con lắc dừng.</span>
             <span class="game-card__meta"><span>⏱ 6–8 giây</span><span>🎯 1 bạn</span></span>
             <span class="game-card__go">Quay ngay <span aria-hidden="true">→</span></span>
           </button>
@@ -195,7 +217,7 @@
           <button class="game-card__btn" type="button" data-game="bomb" aria-label="Chơi Bom nổ chậm">
             <span class="game-card__top">
               <span class="game-card__num">02</span>
-              <span class="game-card__tag">Hồi hộp</span>
+              <span class="game-card__tag">3D · Phản ứng</span>
             </span>
             <span class="game-card__art" aria-hidden="true">
               <svg class="art-svg" viewBox="0 0 180 140">
@@ -219,7 +241,7 @@
               </svg>
             </span>
             <span class="game-card__title">Bom nổ chậm</span>
-            <span class="game-card__desc">Tên cả lớp nhấp nháy, ngòi bom cháy dần. Ai “trúng” quả bom sẽ được mời lên bảng.</span>
+            <span class="game-card__desc">Tên cả lớp nhấp nháy, ngòi bom cháy dần. Ai “trúng” quả bom sẽ được mời lên bảng — phản ứng dây chuyền không thể dừng!</span>
             <span class="game-card__meta"><span>⏱ 6–11 giây</span><span>💥 1 bạn</span></span>
             <span class="game-card__go">Châm ngòi <span aria-hidden="true">→</span></span>
           </button>
@@ -230,7 +252,7 @@
           <button class="game-card__btn" type="button" data-game="doors" aria-label="Chơi Ô cửa bí mật">
             <span class="game-card__top">
               <span class="game-card__num">03</span>
-              <span class="game-card__tag">Bất ngờ</span>
+              <span class="game-card__tag">3D · Đa vũ trụ</span>
             </span>
             <span class="game-card__art" aria-hidden="true">
               <svg class="art-svg" viewBox="0 0 180 140">
@@ -253,7 +275,7 @@
               </svg>
             </span>
             <span class="game-card__title">Ô cửa bí mật</span>
-            <span class="game-card__desc">Mỗi cánh cửa giấu một cái tên và một “nhiệm vụ” hài hước. Mở cửa nào, nhận bạn đó!</span>
+            <span class="game-card__desc">Mỗi cánh cửa là một cổng không gian giấu một cái tên và một “nhiệm vụ” hài hước. Mở cửa nào, nhận bạn đó!</span>
             <span class="game-card__meta"><span>🚪 Tối đa 8 ô</span><span>🎭 Kèm thử thách</span></span>
             <span class="game-card__go">Mở cửa <span aria-hidden="true">→</span></span>
           </button>
@@ -264,7 +286,7 @@
           <button class="game-card__btn" type="button" data-game="duel" aria-label="Chơi Song đấu 1v1">
             <span class="game-card__top">
               <span class="game-card__num">04</span>
-              <span class="game-card__tag">Căng thẳng</span>
+              <span class="game-card__tag">3D · Va chạm</span>
             </span>
             <span class="game-card__art" aria-hidden="true">
               <svg class="art-svg" viewBox="0 0 180 140">
@@ -286,7 +308,7 @@
               </svg>
             </span>
             <span class="game-card__title">Song đấu 1v1</span>
-            <span class="game-card__desc">Hai đấu sĩ, một bục giảng. Bốc cặp ngẫu nhiên và xem ai phải “song kiếm hợp bích” hôm nay.</span>
+            <span class="game-card__desc">Hai thiên thể, một bục giảng. Bốc cặp ngẫu nhiên và xem ai phải “va chạm đàn hồi” cùng ai hôm nay.</span>
             <span class="game-card__meta"><span>⚔️ 2 bạn</span><span>🤝 Chung số phận</span></span>
             <span class="game-card__go">Bốc cặp đấu <span aria-hidden="true">→</span></span>
           </button>
@@ -298,28 +320,28 @@
     <section class="how" aria-labelledby="howTitle">
       <div class="how__intro">
         <p class="section-kicker">Cho giáo viên bận rộn</p>
-        <h2 id="howTitle">Ba bước là có tiết mục hay</h2>
-        <p>Không cần cài đặt, không cần đăng nhập. Mở trình duyệt, chiếu lên bảng và… cầu mong tên mình không xuất hiện.</p>
+        <h2 id="howTitle">Ba bước khởi động cỗ máy</h2>
+        <p>Không cần cài đặt, không cần đăng nhập. Mở trình duyệt, chiếu lên bảng và… cầu mong tên mình không nằm trong quỹ đạo.</p>
       </div>
       <ol class="steps">
         <li class="step">
           <span class="step__num">1</span>
           <div>
-            <strong>Dán danh sách lớp</strong>
-            <p>Mỗi dòng một tên. Dán từ Excel, Word hay Google Sheets đều được.</p>
+            <strong>Nạp nhiên liệu: dán danh sách — hoặc tải ảnh sơ đồ chỗ ngồi</strong>
+            <p>Mỗi dòng một tên, dán từ Excel/Word/Google Sheets đều được. Có ảnh sơ đồ chỗ ngồi? Chọn ảnh để web tự đọc tên giúp bạn.</p>
           </div>
         </li>
         <li class="step">
           <span class="step__num">2</span>
           <div>
-            <strong>Chọn mini-game</strong>
+            <strong>Chọn thí nghiệm</strong>
             <p>Vòng quay, bom, ô cửa hay song đấu — tùy “mức độ kịch tính” bạn muốn.</p>
           </div>
         </li>
         <li class="step">
           <span class="step__num">3</span>
           <div>
-            <strong>Bấm và tận hưởng</strong>
+            <strong>Bấm và quan sát phản ứng</strong>
             <p>Hệ thống gọi tên, cả lớp cười, còn bạn được ra ánh sáng rạng ngời.</p>
           </div>
         </li>
@@ -357,7 +379,29 @@
       </button>
     </div>
     <div class="drawer__body">
-      <p class="drawer__hint">Mỗi dòng một tên. Dán cả danh sách từ Excel/Word cũng được — mình sẽ tự dọn khoảng trắng và bỏ tên trùng.</p>
+      <p class="drawer__hint">Mỗi dòng một tên. Dán cả danh sách từ Excel/Word cũng được — mình sẽ tự dọn khoảng trắng và bỏ tên trùng. Có ảnh sơ đồ chỗ ngồi? Kéo thả hoặc chọn ảnh bên dưới để tự đọc tên nhé!</p>
+      <div class="ocr-box" id="ocrBox">
+        <div class="ocr-box__intro">
+          <span class="ocr-box__icon" aria-hidden="true">📷</span>
+          <div>
+            <strong>Đọc danh sách từ ảnh</strong>
+            <small>Ảnh sơ đồ chỗ ngồi / ảnh chụp danh sách lớp — kéo thả, dán <kbd>Ctrl</kbd>+<kbd>V</kbd> hoặc chọn ảnh. Ảnh được xử lý ngay trên máy bạn, không tải lên đâu cả.</small>
+          </div>
+        </div>
+        <div class="ocr-box__controls">
+          <input type="file" id="ocrFileInput" class="sr-only" accept="image/*" aria-label="Chọn ảnh sơ đồ chỗ ngồi hoặc ảnh danh sách lớp">
+          <button class="btn btn--dark btn--small" id="ocrPickBtn" type="button"><span aria-hidden="true">📷</span> Chọn ảnh</button>
+          <button class="btn btn--ghost btn--small" id="ocrRunBtn" type="button" hidden><span aria-hidden="true">🔁</span> Đọc lại ảnh này</button>
+          <div class="ocr-preview" id="ocrPreview" hidden>
+            <img id="ocrPreviewImg" alt="Ảnh đã chọn để đọc danh sách" decoding="async">
+            <span class="ocr-preview__name" id="ocrPreviewName"></span>
+          </div>
+        </div>
+        <div class="ocr-progress" id="ocrProgress" hidden>
+          <div class="ocr-progress__bar" aria-hidden="true"><span id="ocrProgressFill"></span></div>
+          <p class="ocr-status" id="ocrStatus" role="status" aria-live="polite"></p>
+        </div>
+      </div>
       <label class="sr-only" for="rosterInput">Danh sách học sinh, mỗi dòng một tên</label>
       <textarea id="rosterInput" class="roster-textarea" rows="11" spellcheck="false" autocomplete="off" placeholder="An&#10;Bình&#10;Châu&#10;Dũng&#10;…"></textarea>
       <div class="roster-meta">
@@ -447,9 +491,9 @@
       <!-- PANEL WHEEL -->
       <div class="game-panel" id="panel-wheel" data-panel="wheel">
         <div class="game-intro">
-          <span class="game-label">Mini-game 01</span>
+          <span class="game-label">Thí nghiệm 01</span>
           <h3>Vòng quay vận mệnh</h3>
-          <p>Bấm quay và cầu nguyện… à nhầm, cổ vũ bạn mình. Kim chỉ vào ai, người đó lên bảng!</p>
+          <p>Bấm quay và cầu nguyện… à nhầm, cổ vũ bạn mình. Kim chỉ vào ai, người đó được phóng thẳng vào quỹ đạo bảng đen!</p>
         </div>
         <div class="wheel-layout">
           <div class="wheel-zone" id="wheelZone">
@@ -481,9 +525,9 @@
       <!-- PANEL BOMB -->
       <div class="game-panel" id="panel-bomb" data-panel="bomb" hidden>
         <div class="game-intro">
-          <span class="game-label">Mini-game 02</span>
+          <span class="game-label">Thí nghiệm 02</span>
           <h3>Bom nổ chậm</h3>
-          <p>Ngòi bom đã cháy. Tên cả lớp nhấp nháy theo từng nhịp tích tắc. Ai sẽ “may mắn” nhận quả bom?</p>
+          <p>Ngòi bom đã cháy, phản ứng dây chuyền bắt đầu. Tên cả lớp nhấp nháy theo từng nhịp tích tắc. Ai sẽ “may mắn” nhận quả bom?</p>
         </div>
         <div class="bomb-layout">
           <div class="bomb-zone" id="bombZone">
@@ -536,22 +580,22 @@
       <div class="game-panel" id="panel-doors" data-panel="doors" hidden>
         <div class="game-intro game-intro--row">
           <div>
-            <span class="game-label">Mini-game 03</span>
+            <span class="game-label">Thí nghiệm 03</span>
             <h3>Ô cửa bí mật</h3>
-            <p>Mỗi cánh cửa giấu một cái tên và một nhiệm vụ bí mật. Chọn đại một ô — duyên số sẽ lo phần còn lại.</p>
+            <p>Mỗi cánh cửa là một cổng không gian giấu một cái tên và một nhiệm vụ bí mật. Chọn đại một ô — duyên số sẽ lo phần còn lại.</p>
           </div>
           <button class="btn btn--ghost btn--small" id="doorsShuffleBtn" type="button"><span aria-hidden="true">🔄</span> Ván mới</button>
         </div>
         <div class="doors-board" id="doorsBoard" aria-live="polite"></div>
-        <p class="doors-note">Bí mật: nhiệm vụ chỉ hiện ra sau khi mở cửa. Cố lên, bạn được chọn ơi!</p>
+        <p class="doors-note">Bí mật: nhiệm vụ chỉ hiện ra sau khi mở cổng. Cố lên, phi hành gia được chọn ơi!</p>
       </div>
 
       <!-- PANEL DUEL -->
       <div class="game-panel" id="panel-duel" data-panel="duel" hidden>
         <div class="game-intro">
-          <span class="game-label">Mini-game 04</span>
+          <span class="game-label">Thí nghiệm 04</span>
           <h3>Song đấu 1v1</h3>
-          <p>Hai đấu sĩ, một bục giảng, không có đường lui. Bốc cặp ngẫu nhiên xem ai sẽ “song kiếm hợp bích” hôm nay.</p>
+          <p>Hai thiên thể, một bục giảng, không có đường lui. Bốc cặp ngẫu nhiên xem ai sẽ “va chạm đàn hồi” cùng ai hôm nay.</p>
         </div>
         <div class="duel-arena" id="duelArena">
           <div class="duel-side duel-side--left" id="duelSideL">
@@ -577,7 +621,7 @@
           <button class="btn btn--primary btn--xl" id="duelDrawBtn" type="button">
             <span aria-hidden="true">⚔️</span> <span id="duelDrawLabel">Bốc cặp đấu!</span>
           </button>
-          <p class="key-hint">hoặc nhấn <kbd>Space</kbd> · Cặp đôi hoàn cảnh cùng lên bảng</p>
+          <p class="key-hint">hoặc nhấn <kbd>Space</kbd> · Cặp đôi hoàn cảnh cùng bay vào bảng</p>
         </div>
       </div>
     </div>

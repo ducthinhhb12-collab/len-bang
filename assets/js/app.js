@@ -137,6 +137,9 @@
     drawerBackdrop: $('#drawerBackdrop'),
     rosterDrawer: $('#rosterDrawer'), rosterInput: $('#rosterInput'), rosterLineCount: $('#rosterLineCount'),
     saveRosterBtn: $('#saveRosterBtn'), resetRosterBtn: $('#resetRosterBtn'),
+    ocrBox: $('#ocrBox'), ocrFileInput: $('#ocrFileInput'), ocrPickBtn: $('#ocrPickBtn'), ocrRunBtn: $('#ocrRunBtn'),
+    ocrPreview: $('#ocrPreview'), ocrPreviewImg: $('#ocrPreviewImg'), ocrPreviewName: $('#ocrPreviewName'),
+    ocrProgress: $('#ocrProgress'), ocrProgressFill: $('#ocrProgressFill'), ocrStatus: $('#ocrStatus'),
     fairToggleDrawer: $('#fairToggleDrawer'), soundToggleDrawer: $('#soundToggleDrawer'), voiceToggleDrawer: $('#voiceToggleDrawer'),
     resetRoundBtn: $('#resetRoundBtn'), roundSummary: $('#roundSummary'),
     historyDrawer: $('#historyDrawer'), historySummary: $('#historySummary'), historyList: $('#historyList'), clearHistoryBtn: $('#clearHistoryBtn'),
@@ -267,6 +270,343 @@
     const rawLines = String(text || '').split(/\r?\n/).map(s => s.replace(/\s+/g, ' ').trim()).filter(Boolean);
     const names = sanitizeNames(rawLines);
     return { names, rawCount: rawLines.length, duplicates: rawLines.length - names.length };
+  }
+
+  /* ------------------------------------------------------------------------
+     Đọc danh sách từ ảnh (OCR chạy hoàn toàn trong trình duyệt)
+     ------------------------------------------------------------------------ */
+  const OCR_PATHS = {
+    lib: 'assets/js/tesseract.min.js',
+    worker: 'assets/js/ocr/worker.min.js',
+    coreDir: 'assets/js/ocr/',
+    langDir: 'assets/ocr/lang/'
+  };
+  const OCR_MAX_FILE = 20 * 1024 * 1024;
+  let ocrLibPromise = null;
+  let ocrWorker = null;
+  let ocrBusy = false;
+  let ocrLastFile = null;
+  let ocrPreviewUrl = '';
+
+  function absUrl(path) { return new URL(path, document.baseURI).href; }
+
+  function stripDiacritics(text) {
+    return String(text || '').normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/đ/g, 'd').replace(/Đ/g, 'D');
+  }
+
+  function ocrNormalize(raw) {
+    return String(raw == null ? '' : raw).normalize('NFC')
+      .replace(/[\u2018\u2019\u201B\u2032]/g, "'")
+      .replace(/[\u201C\u201D\u2033]/g, '"')
+      .replace(/\u00A0/g, ' ')
+      .replace(/[ \t]+/g, ' ')
+      .trim();
+  }
+
+  function ocrLibLoaded() { return !!(window.Tesseract && typeof window.Tesseract.createWorker === 'function'); }
+
+  function loadOcrLib() {
+    if (ocrLibLoaded()) return Promise.resolve(window.Tesseract);
+    if (!ocrLibPromise) {
+      ocrLibPromise = new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = absUrl(OCR_PATHS.lib);
+        script.async = true;
+        script.onload = () => ocrLibLoaded() ? resolve(window.Tesseract) : reject(new Error('Không khởi tạo được bộ đọc ảnh'));
+        script.onerror = () => reject(new Error('Không tải được bộ đọc ảnh'));
+        document.head.appendChild(script);
+      }).catch(err => { ocrLibPromise = null; throw err; });
+    }
+    return ocrLibPromise;
+  }
+
+  function ocrLogger(message) {
+    if (!message || !ocrBusy) return;
+    const status = String(message.status || '');
+    const progress = Number(message.progress);
+    const p = Number.isFinite(progress) ? Math.max(0, Math.min(1, progress)) : 0;
+    if (status === 'loading tesseract core') { ocrSetProgress(0.03 + p * 0.12); ocrSetStatus('Đang tải bộ đọc ảnh…', 'busy'); }
+    else if (status === 'initializing tesseract') { ocrSetProgress(0.16); ocrSetStatus('Đang khởi động bộ đọc ảnh…', 'busy'); }
+    else if (status === 'loading language traineddata') { ocrSetProgress(0.18 + p * 0.22); ocrSetStatus('Đang tải gói tiếng Việt…', 'busy'); }
+    else if (status === 'initializing api') { ocrSetProgress(0.42 + p * 0.06); ocrSetStatus('Đang chuẩn bị đọc ảnh…', 'busy'); }
+    else if (status === 'recognizing text') { ocrSetProgress(0.48 + p * 0.5); ocrSetStatus('Đang đọc ảnh… ' + Math.round(p * 100) + '%', 'busy'); }
+  }
+
+  function ocrSetProgress(ratio) {
+    const pct = Math.round(Math.max(0, Math.min(1, ratio)) * 100);
+    if (els.ocrProgressFill) els.ocrProgressFill.style.width = pct + '%';
+  }
+
+  function ocrSetStatus(text, state) {
+    if (!els.ocrProgress || !els.ocrStatus) return;
+    els.ocrProgress.hidden = false;
+    els.ocrProgress.classList.toggle('is-busy', state === 'busy');
+    els.ocrProgress.classList.toggle('is-done', state === 'done');
+    els.ocrProgress.classList.toggle('is-error', state === 'error');
+    els.ocrStatus.classList.toggle('is-error', state === 'error');
+    els.ocrStatus.classList.toggle('is-done', state === 'done');
+    els.ocrStatus.textContent = text;
+  }
+
+  function ocrCleanName(raw) {
+    let s = ocrNormalize(raw);
+    if (!s) return '';
+    s = s.replace(/^[\s|¦_~•·*#,;:\-–—=+.()[\]{}<>"“”]+/, '')
+      .replace(/[\s|¦_~•·*#,;:\-–—=+.()[\]{}<>"“”]+$/, '');
+    s = s.replace(/^(?:STT|TT|Số|So)?\s*\d{1,3}\s*[.):\-–—/]\s*/i, '');
+    s = s.replace(/[^\p{L}\p{N}\s'.-]/gu, ' ');
+    s = s.replace(/\s+/g, ' ').trim();
+    s = s.replace(/^(?:[-–—.]\s*)+/, '').replace(/(?:\s*[-–—.])+$/, '').trim();
+    s = s.replace(/\s*'\s*/g, "'");
+    if (!s) return '';
+    const letters = (s.match(/\p{L}/gu) || []).length;
+    const digits = (s.match(/\p{N}/gu) || []).length;
+    if (letters < 2 || digits > letters * 0.5 + 1 || s.length > 48) return '';
+    const words = s.split(/\s+/).filter(Boolean);
+    if (words.length > 7) return '';
+    const lower = s.toLocaleLowerCase('vi');
+    // tiêu đề, nhãn bảng, chữ rác thường gặp trên sơ đồ chỗ ngồi / ảnh chụp danh sách
+    if (/(^|\s)(sơ đồ|chỗ ngồi|so do|cho ngoi|danh sách|danh sach|họ và tên|ho va ten|họ tên|ho ten|học sinh|hoc sinh|lớp|lop|trường|truong|giáo viên|giao vien|gvcn|ghi chú|ghi chu|năm học|nam hoc|học kỳ|hoc ky|phòng|phong|stt|tt|tkb)(\s|$)/.test(lower)) return '';
+    if (/(^|\s)(bàn|to|tổ|nhóm|dãy|ghế)\s*\d/.test(lower) || /^\d/.test(lower)) return '';
+    if (words.length <= 2 && /(^|\s)(bàn|tổ|nhóm|dãy|ghế|bảng)(\s|$)/.test(lower)) return '';
+    if (words.length === 1 && /^(gv|hs|cn|tkb|stt|tt)$/i.test(stripDiacritics(lower))) return '';
+    // viết hoa chữ đầu mỗi từ cho đúng dạng tên riêng
+    s = s.replace(/(^|[\s'.-])(\p{Ll})/gu, (m, pre, ch) => pre + ch.toLocaleUpperCase('vi'));
+    return s;
+  }
+
+  function ocrChunks(data) {
+    const chunks = [];
+    const blocks = data && Array.isArray(data.blocks) ? data.blocks : [];
+    blocks.forEach(block => {
+      (block.paragraphs || []).forEach(par => {
+        (par.lines || []).forEach(line => {
+          const words = (line.words || []).map(w => ({
+            text: ocrNormalize(w.text),
+            bbox: w.bbox || {},
+            conf: Number(w.confidence) || 0
+          })).filter(w => w.text && w.bbox && isFinite(w.bbox.x0) && isFinite(w.bbox.y1) && /[\p{L}\p{N}]/u.test(w.text));
+          if (!words.length) return;
+          words.sort((a, b) => a.bbox.x0 - b.bbox.x0);
+          const heights = words.map(w => Math.max(1, (w.bbox.y1 || 0) - (w.bbox.y0 || 0))).sort((a, b) => a - b);
+          const h = heights[Math.floor(heights.length / 2)] || 24;
+          let cur = [];
+          let prevX1 = null;
+          const flush = () => {
+            if (!cur.length) return;
+            const text = cur.map(w => w.text).join(' ').replace(/\s+/g, ' ').trim();
+            if (text) {
+              chunks.push({
+                text,
+                x0: Math.min.apply(null, cur.map(w => w.bbox.x0)),
+                x1: Math.max.apply(null, cur.map(w => w.bbox.x1)),
+                y0: Math.min.apply(null, cur.map(w => w.bbox.y0)),
+                y1: Math.max.apply(null, cur.map(w => w.bbox.y1)),
+                h
+              });
+            }
+            cur = [];
+            prevX1 = null;
+          };
+          words.forEach(w => {
+            if (prevX1 !== null && (w.bbox.x0 - prevX1) > Math.max(h * 1.0, 12)) flush();
+            cur.push(w);
+            prevX1 = prevX1 === null ? w.bbox.x1 : Math.max(prevX1, w.bbox.x1);
+          });
+          flush();
+        });
+      });
+    });
+    if (chunks.length) return chunks;
+    // Dự phòng: không có toạ độ từ (blocks) thì tách theo dòng và dấu "|" của bảng
+    String((data && data.text) || '').split(/\r?\n/).forEach(line => {
+      line.split('|').forEach(part => {
+        const text = ocrNormalize(part);
+        if (text) chunks.push({ text, x0: 0, x1: 0, y0: chunks.length * 100, y1: chunks.length * 100, h: 30 });
+      });
+    });
+    return chunks;
+  }
+
+  function ocrExtractNames(data) {
+    const chunks = ocrChunks(data);
+    if (!chunks.length) return { names: [], skipped: 0, overflow: 0 };
+    // gom các mẩu chữ theo hàng ngang, đọc từ trên xuống và trái sang phải
+    const sorted = chunks.slice().sort((a, b) => ((a.y0 + a.y1) / 2) - ((b.y0 + b.y1) / 2));
+    const rows = [];
+    sorted.forEach(c => {
+      const yc = (c.y0 + c.y1) / 2;
+      const tol = Math.max(10, (c.h || 24) * 0.7);
+      const row = rows.find(r => Math.abs(r.yc - yc) <= tol);
+      if (row) { row.items.push(c); row.yc = (row.yc * (row.items.length - 1) + yc) / row.items.length; }
+      else rows.push({ yc, items: [c] });
+    });
+    rows.sort((a, b) => a.yc - b.yc);
+    const names = [];
+    const seen = new Set();
+    let skipped = 0;
+    let overflow = 0;
+    rows.forEach(row => {
+      row.items.sort((a, b) => a.x0 - b.x0).forEach(c => {
+        const name = ocrCleanName(c.text);
+        if (!name) { skipped++; return; }
+        const key = name.toLocaleLowerCase('vi');
+        if (seen.has(key)) return;
+        seen.add(key);
+        if (names.length >= MAX_ROSTER) { overflow++; return; }
+        names.push(name);
+      });
+    });
+    return { names, skipped, overflow };
+  }
+
+  function ocrSetBusy(busy) {
+    ocrBusy = busy;
+    if (els.ocrPickBtn) els.ocrPickBtn.disabled = busy;
+    if (els.ocrRunBtn) els.ocrRunBtn.disabled = busy;
+    if (els.ocrBox) els.ocrBox.classList.toggle('is-busy', busy);
+  }
+
+  function ocrResetUi() {
+    if (ocrBusy) return;
+    if (ocrPreviewUrl) { URL.revokeObjectURL(ocrPreviewUrl); ocrPreviewUrl = ''; }
+    ocrLastFile = null;
+    if (els.ocrPreview) { els.ocrPreview.hidden = true; els.ocrPreviewImg.removeAttribute('src'); els.ocrPreviewName.textContent = ''; }
+    if (els.ocrRunBtn) els.ocrRunBtn.hidden = true;
+    if (els.ocrProgress) {
+      els.ocrProgress.hidden = true;
+      els.ocrProgress.classList.remove('is-busy', 'is-done', 'is-error');
+    }
+    if (els.ocrStatus) { els.ocrStatus.textContent = ''; els.ocrStatus.classList.remove('is-error', 'is-done'); }
+    if (els.ocrProgressFill) els.ocrProgressFill.style.width = '0%';
+  }
+
+  function showOcrPreview(file) {
+    if (ocrPreviewUrl) URL.revokeObjectURL(ocrPreviewUrl);
+    ocrPreviewUrl = URL.createObjectURL(file);
+    els.ocrPreview.hidden = false;
+    els.ocrPreviewImg.src = ocrPreviewUrl;
+    els.ocrPreviewName.textContent = file.name ? file.name : 'Ảnh dán từ bộ nhớ tạm';
+    els.ocrRunBtn.hidden = false;
+  }
+
+  function ocrImageToCanvas(file) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const w0 = img.naturalWidth || img.width || 0;
+          const h0 = img.naturalHeight || img.height || 0;
+          if (!w0 || !h0) throw new Error('Ảnh rỗng');
+          const longSide = Math.max(w0, h0);
+          const scale = longSide < 900 ? Math.min(2.5, 1400 / longSide) : Math.min(1, 2200 / longSide);
+          const w = Math.max(1, Math.round(w0 * scale));
+          const h = Math.max(1, Math.round(h0 * scale));
+          const cv = document.createElement('canvas');
+          cv.width = w; cv.height = h;
+          const g = cv.getContext('2d');
+          g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h);
+          g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+          g.drawImage(img, 0, 0, w, h);
+          URL.revokeObjectURL(url);
+          resolve(cv);
+        } catch (err) { URL.revokeObjectURL(url); reject(err); }
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Không mở được ảnh')); };
+      img.src = url;
+    });
+  }
+
+  async function runOcr() {
+    const file = ocrLastFile;
+    if (!file || ocrBusy) return;
+    ocrSetBusy(true);
+    ocrSetStatus('Đang chuẩn bị ảnh…', 'busy');
+    ocrSetProgress(0.02);
+    try {
+      const canvas = await ocrImageToCanvas(file);
+      ocrSetProgress(0.03);
+      const TesseractLib = await loadOcrLib();
+      if (!ocrWorker) {
+        ocrWorker = await TesseractLib.createWorker('vie', 1, {
+          workerPath: absUrl(OCR_PATHS.worker),
+          corePath: absUrl(OCR_PATHS.coreDir),
+          langPath: absUrl(OCR_PATHS.langDir),
+          logger: ocrLogger,
+          errorHandler: err => { console.warn('LB OCR worker:', err); }
+        });
+      }
+      ocrLogger({ status: 'recognizing text', progress: 0 });
+      const result = await ocrWorker.recognize(canvas, {}, { text: true, blocks: true });
+      const data = result && result.data ? result.data : result;
+      const parsed = ocrExtractNames(data);
+      if (!parsed.names.length) {
+        ocrSetProgress(1);
+        ocrSetStatus('Chưa đọc được tên nào từ ảnh này. Thử ảnh rõ hơn, chụp thẳng sơ đồ chỗ ngồi — hoặc tự nhập danh sách bên dưới nhé.', 'error');
+        return;
+      }
+      els.rosterInput.value = parsed.names.join('\n');
+      updateRosterCounter();
+      ocrSetProgress(1);
+      let status = 'Đã nhận diện ' + parsed.names.length + ' tên';
+      if (parsed.skipped) status += ' (bỏ qua ' + parsed.skipped + ' dòng không phải tên)';
+      if (parsed.overflow) status += ' · còn ' + parsed.overflow + ' tên vượt quá ' + MAX_ROSTER + ' bạn nên bị bỏ';
+      status += '. Kiểm tra/sửa lại trong ô bên dưới rồi bấm “Lưu danh sách” nhé!';
+      ocrSetStatus(status, 'done');
+      showToast('📷 Đã đọc ' + parsed.names.length + ' tên từ ảnh — kiểm tra rồi bấm “Lưu danh sách” nha!', { duration: 3600 });
+      sfx('pop');
+    } catch (err) {
+      console.warn('LB OCR failed:', err);
+      if (ocrWorker) {
+        try { await ocrWorker.terminate(); } catch (e) { /* bỏ qua */ }
+        ocrWorker = null;
+      }
+      ocrSetProgress(1);
+      ocrSetStatus(location.protocol === 'file:'
+        ? 'Không đọc được ảnh khi mở trực tiếp từ tệp. Hãy dùng bản trên web, hoặc tự nhập danh sách bên dưới nhé!'
+        : 'Không đọc được ảnh lúc này. Bạn vẫn có thể tự nhập danh sách bên dưới nhé — hoặc thử lại với ảnh rõ hơn.', 'error');
+    } finally {
+      ocrSetBusy(false);
+    }
+  }
+
+  function handleOcrFile(file) {
+    if (!file) return;
+    if (ocrBusy) { showToast('Đang đọc ảnh trước… chờ xíu nha!'); return; }
+    const looksImage = /^image\//i.test(file.type || '') || /\.(png|jpe?g|webp|bmp|gif|heic|heif)$/i.test(file.name || '');
+    if (!looksImage) {
+      ocrSetProgress(0);
+      ocrSetStatus('Tệp này không phải ảnh. Hãy chọn ảnh PNG/JPG/WebP của sơ đồ chỗ ngồi nhé!', 'error');
+      return;
+    }
+    if (file.size > OCR_MAX_FILE) {
+      ocrSetProgress(0);
+      ocrSetStatus('Ảnh hơi lớn (' + (file.size / 1048576).toFixed(1) + ' MB). Chọn ảnh dưới 20 MB thôi nha!', 'error');
+      return;
+    }
+    ocrLastFile = file;
+    showOcrPreview(file);
+    runOcr();
+  }
+
+  function handleOcrPaste(event) {
+    if (activeDrawer !== 'roster') return;
+    const cd = event.clipboardData;
+    if (!cd) return;
+    let file = null;
+    const items = cd.items ? Array.from(cd.items) : [];
+    for (const item of items) {
+      if (item.kind === 'file' && /^image\//i.test(item.type || '')) { file = item.getAsFile(); if (file) break; }
+    }
+    if (!file && cd.files && cd.files.length) {
+      for (const f of Array.from(cd.files)) { if (/^image\//i.test(f.type || '')) { file = f; break; } }
+    }
+    if (!file) return;
+    event.preventDefault();
+    handleOcrFile(file);
   }
 
   function remainingNames() {
@@ -564,6 +904,7 @@
     els.statLeft.parentElement.title = state.fair ? 'Số bạn chưa được gọi trong vòng hiện tại' : 'Bật Công bằng để đếm số bạn chưa được gọi';
     syncSettingsInputs();
     updateSoundButton();
+    if (scenes.hero) scenes.hero.setPool(state.roster.slice(0, 8));
   }
 
   function updateRoundSummary() {
@@ -707,6 +1048,7 @@
     activeDrawer = name;
 
     if (name === 'roster') {
+      ocrResetUi();
       els.rosterInput.value = state.roster.join('\n');
       updateRosterCounter();
       syncSettingsInputs();
@@ -995,6 +1337,11 @@
     document.body.classList.add('game-open');
     syncPageInert();
 
+    if (scenes.hero) scenes.hero.setActive(false);
+    if (scenes.wheel) scenes.wheel.setActive(id === 'wheel');
+    if (scenes.bomb) scenes.bomb.setActive(id === 'bomb');
+    if (scenes.duel) scenes.duel.setActive(id === 'duel');
+
     if (id === 'wheel') prepareWheel();
     else if (id === 'bomb') prepareBomb();
     else if (id === 'doors') prepareDoors();
@@ -1031,6 +1378,10 @@
     els.gameView.setAttribute('aria-hidden', 'true');
     document.body.classList.remove('game-open');
     syncPageInert();
+    if (scenes.wheel) scenes.wheel.setActive(false);
+    if (scenes.bomb) scenes.bomb.setActive(false);
+    if (scenes.duel) scenes.duel.setActive(false);
+    if (scenes.hero) scenes.hero.setActive(true);
     refreshAll();
     if (lastFocusedBeforeGame && document.contains(lastFocusedBeforeGame)) {
       lastFocusedBeforeGame.focus({ preventScroll: true });
@@ -1045,6 +1396,7 @@
 
   function applyWheelRotation(deg) {
     els.wheelSvg.style.transform = 'rotate(' + deg + 'deg)';
+    if (scenes.wheel) scenes.wheel.setRotation(deg);
   }
 
   function updateWheelSide() {
@@ -1066,6 +1418,7 @@
 
   function buildWheel(pool) {
     wheelState.pool = pool.slice();
+    if (scenes.wheel) scenes.wheel.setPool(pool);
     const n = pool.length;
     let svg = '<circle cx="300" cy="300" r="294" fill="#1e183f"/>' +
               '<circle cx="300" cy="300" r="285" fill="#fffdf8"/>';
@@ -1127,6 +1480,7 @@
     wheelState.raf = 0;
     wheelState.spinning = false;
     els.wheelZone.classList.remove('is-spinning');
+    if (scenes.wheel) scenes.wheel.setSpinning(false);
     const pool = eligiblePool(1);
     buildWheel(pool);
     els.wheelSpinBtn.disabled = pool.length === 0;
@@ -1140,6 +1494,7 @@
     wheelState.raf = 0;
     wheelState.spinning = false;
     els.wheelZone.classList.remove('is-spinning');
+    if (scenes.wheel) scenes.wheel.setSpinning(false);
   }
 
   function spinWheel() {
@@ -1156,6 +1511,7 @@
     els.wheelSpinBtn.disabled = true;
     els.wheelSpinLabel.textContent = 'Đang quay...';
     els.wheelZone.classList.add('is-spinning');
+    if (scenes.wheel) scenes.wheel.setSpinning(true);
     sfx('spin');
 
     const idx = randomInt(count);
@@ -1198,6 +1554,7 @@
     wheelState.rotation = ((finalAbs % 360) + 360) % 360;
     applyWheelRotation(wheelState.rotation);
     els.wheelZone.classList.remove('is-spinning');
+    if (scenes.wheel) { scenes.wheel.setSpinning(false); scenes.wheel.celebrate(); }
 
     const winner = pool[index];
     recordCall(winner, 'wheel');
@@ -1245,6 +1602,7 @@
     els.bombStartBtn.disabled = pool.length === 0;
     els.bombStartLabel.textContent = 'Châm ngòi!';
     els.bombCaption.textContent = pick(BOMB_IDLE_CAPTIONS);
+    if (scenes.bomb) { scenes.bomb.setLive(false); scenes.bomb.reset(); }
     updateGameHeader();
   }
 
@@ -1273,6 +1631,7 @@
     bombState.chips.forEach(chip => chip.classList.remove('is-hot', 'is-winner'));
     els.bombStartBtn.disabled = true;
     els.bombStartLabel.textContent = 'Bom đang cháy...';
+    if (scenes.bomb) { scenes.bomb.reset(); scenes.bomb.setLive(true); }
     sfx('fuse');
 
     const frame = now => {
@@ -1322,6 +1681,7 @@
 
     els.bombZone.classList.remove('is-live');
     els.bombZone.classList.add('is-exploded');
+    if (scenes.bomb) { scenes.bomb.setLive(false); scenes.bomb.explode(); }
     els.bombTimer.textContent = '00';
     els.fuseBar.style.transform = 'scaleX(0)';
     els.bombNames.classList.add('is-static');
@@ -1359,6 +1719,7 @@
     bombState.raf = 0;
     bombState.running = false;
     bombState.exploding = false;
+    if (scenes.bomb) scenes.bomb.setLive(false);
   }
 
 
@@ -1481,6 +1842,7 @@
     els.duelVerdict.innerHTML = 'Bấm <strong>Bốc cặp đấu</strong> để xem ai phải lên bảng cùng ai nhé!';
     els.duelDrawBtn.disabled = false;
     els.duelDrawLabel.textContent = 'Bốc cặp đấu!';
+    if (scenes.duel) scenes.duel.reset();
     updateGameHeader();
   }
 
@@ -1524,6 +1886,7 @@
     els.duelVerdict.textContent = 'Đang xóc tên… ai sắp “trúng thưởng” đây?';
     els.duelDrawBtn.disabled = true;
     els.duelDrawLabel.textContent = 'Đang bốc...';
+    if (scenes.duel) scenes.duel.startCycle();
     updateGameHeader();
     sfx('spin');
 
@@ -1558,6 +1921,7 @@
         lockedL = true;
         els.duelNameL.textContent = left;
         els.duelSideL.classList.add('is-locked');
+        if (scenes.duel) scenes.duel.lockLeft(left);
         sfx('lock');
       }
       if (elapsed < 1400) {
@@ -1569,6 +1933,7 @@
         lockedR = true;
         els.duelNameR.textContent = right;
         els.duelSideR.classList.add('is-locked');
+        if (scenes.duel) scenes.duel.lockRight(right);
         sfx('reveal');
       }
       if (elapsed < 1660) {
@@ -1590,6 +1955,7 @@
 
     els.duelArena.classList.remove('is-cycling');
     els.duelArena.classList.add('is-revealed');
+    if (scenes.duel) scenes.duel.finish(left, right);
     els.duelNameL.textContent = left;
     els.duelNameR.textContent = right;
     els.duelAvatarL.textContent = initials(left);
@@ -1667,6 +2033,44 @@
     els.rosterInput.addEventListener('input', updateRosterCounter);
     els.saveRosterBtn.addEventListener('click', saveRosterFromText);
     els.resetRosterBtn.addEventListener('click', restoreSampleRoster);
+
+    // Đọc danh sách từ ảnh (OCR)
+    els.ocrPickBtn.addEventListener('click', () => els.ocrFileInput.click());
+    els.ocrFileInput.addEventListener('change', () => {
+      const file = els.ocrFileInput.files && els.ocrFileInput.files[0];
+      els.ocrFileInput.value = '';
+      if (file) handleOcrFile(file);
+    });
+    els.ocrRunBtn.addEventListener('click', () => { if (ocrLastFile && !ocrBusy) runOcr(); });
+    ['dragenter', 'dragover'].forEach(type => els.ocrBox.addEventListener(type, event => {
+      event.preventDefault();
+      event.stopPropagation();
+      if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy';
+      els.ocrBox.classList.add('is-drag');
+    }));
+    els.ocrBox.addEventListener('dragleave', event => {
+      if (event.target && els.ocrBox.contains(event.relatedTarget)) return;
+      els.ocrBox.classList.remove('is-drag');
+    });
+    els.ocrBox.addEventListener('drop', event => {
+      event.preventDefault();
+      event.stopPropagation();
+      els.ocrBox.classList.remove('is-drag');
+      const dt = event.dataTransfer;
+      if (!dt) return;
+      let file = null;
+      if (dt.files && dt.files.length) {
+        for (const f of Array.from(dt.files)) { if (/^image\//i.test(f.type || '') || /\.(png|jpe?g|webp|bmp|gif|heic|heif)$/i.test(f.name || '')) { file = f; break; } }
+      }
+      if (!file && dt.items) {
+        for (const item of Array.from(dt.items)) {
+          if (item.kind === 'file' && /^image\//i.test(item.type || '')) { file = item.getAsFile(); break; }
+        }
+      }
+      if (!file && dt.files && dt.files.length) file = dt.files[0];
+      if (file) handleOcrFile(file);
+    });
+    document.addEventListener('paste', handleOcrPaste);
     els.fairToggleDrawer.addEventListener('change', () => setFair(els.fairToggleDrawer.checked));
     els.soundToggleDrawer.addEventListener('change', () => setSound(els.soundToggleDrawer.checked));
     els.voiceToggleDrawer.addEventListener('change', () => setVoice(els.voiceToggleDrawer.checked));
@@ -1738,6 +2142,27 @@
   }
 
   /* ------------------------------------------------------------------------
+     Cảnh 3D (WebGL) — tự động rơi về SVG/CSS 2D nếu máy không hỗ trợ
+     ------------------------------------------------------------------------ */
+  const scenes = { hero: null, wheel: null, bomb: null, duel: null };
+
+  function init3D() {
+    if (!window.LB3D || !window.LB3D.supported) return;
+    try {
+      const heroHost = $('.mini-wheel');
+      if (heroHost) {
+        scenes.hero = LB3D.mountHeroWheel(heroHost);
+        if (scenes.hero) scenes.hero.setActive(true);
+      }
+      scenes.wheel = LB3D.mountWheel(els.wheelZone);
+      scenes.bomb = LB3D.mountBomb(els.bombZone);
+      scenes.duel = LB3D.mountDuel(els.duelArena);
+    } catch (err) {
+      scenes.hero = scenes.wheel = scenes.bomb = scenes.duel = null;
+    }
+  }
+
+  /* ------------------------------------------------------------------------
      Khởi động
      ------------------------------------------------------------------------ */
   function init() {
@@ -1746,6 +2171,7 @@
     els.rosterDrawer.inert = true;
     els.historyDrawer.inert = true;
     bindEvents();
+    init3D();
     refreshAll();
     updateFullscreenButton();
   }
